@@ -18,7 +18,8 @@ DefaultDirName={autopf}\{#MyAppName}
 DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes
 OutputDir=..\dist
-OutputBaseFilename=SpinTheWheel-{#MyAppVersion}-setup
+; No version in the name, so .../releases/latest/download/SpinTheWheel-setup.exe always works.
+OutputBaseFilename=SpinTheWheel-setup
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern

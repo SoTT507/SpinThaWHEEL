@@ -7,10 +7,18 @@ result never decides someone else's weapon.
 
 ## Download
 
-Get the latest version from the [Releases](https://github.com/SoTT507/SpinThaWHEEL/releases) page:
+For Windows 10/11 (64-bit). These links always download the newest version:
 
-- `SpinTheWheel-x.y.z-setup.exe`: Windows installer (no admin rights needed)
-- `SpinTheWheel-x.y.z-windows-portable.zip`: a single `.exe`, no install
+| | |
+|---|---|
+| **[⬇ Download the installer](https://github.com/SoTT507/SpinThaWHEEL/releases/latest/download/SpinTheWheel-setup.exe)** | `SpinTheWheel-setup.exe`: installs the program with a Start menu entry, no admin rights needed |
+| **[⬇ Download the program](https://github.com/SoTT507/SpinThaWHEEL/releases/latest/download/SpinTheWheel.exe)** | `SpinTheWheel.exe`: nothing to install, just run it |
+| [⬇ Portable zip](https://github.com/SoTT507/SpinThaWHEEL/releases/latest/download/SpinTheWheel-windows-portable.zip) | the program with this README and the license |
+
+Older versions are on the [Releases](https://github.com/SoTT507/SpinThaWHEEL/releases) page.
+
+The files are not code-signed, so Windows SmartScreen may show "Windows protected your PC".
+Click **More info**, then **Run anyway**.
 
 ## Features
 
@@ -51,7 +59,8 @@ cargo test
 
 3. The **Release** workflow (`.github/workflows/release.yml`) runs the tests, builds the app,
    makes the installer with [Inno Setup](https://jrsoftware.org/isinfo.php) and attaches the
-   installer and the portable zip to a new GitHub Release.
+   installer, the program and the portable zip to a new GitHub Release. The download links
+   above then point at it.
 
 To build the installer on your own PC, install Inno Setup 6, then:
 
