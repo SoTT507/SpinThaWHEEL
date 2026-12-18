@@ -1,0 +1,15 @@
+[package]
+name = "spin_the_wheel"
+version = "0.1.0"
+edition = "2021"
+description = "Weapon wheel for Monster Hunter World / Iceborne: one independent spin per player."
+license = "MIT"
+repository = "https://github.com/SoTT507/SpinThaWHEEL"
+
+[dependencies]
+eframe = "0.31"
+rand = "0.8"
+
+[profile.release]
+opt-level = 3
+lto = true
