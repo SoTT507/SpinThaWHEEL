@@ -34,6 +34,8 @@ Click **More info**, then **Run anyway**.
 - Weapon pool: turn single weapons on or off, or pick melee only or ranged only
 - Animated wheel with adjustable spin time, or instant results
 - Results table, with a button to copy the results as text
+- Players and settings are remembered between runs (saved in `%APPDATA%\Spin The Wheel`).
+  Spin results are not kept: each session starts with an empty results table
 
 ## Build from source
 

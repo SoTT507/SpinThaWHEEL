@@ -17,6 +17,6 @@ fn main() -> eframe::Result<()> {
     eframe::run_native(
         "Spin The Wheel",
         options,
-        Box::new(|_cc| Ok(Box::new(app::SpinApp::default()))),
+        Box::new(|cc| Ok(Box::new(app::SpinApp::new(cc)))),
     )
 }

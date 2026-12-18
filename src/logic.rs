@@ -5,6 +5,7 @@
 
 use rand::seq::SliceRandom;
 use rand::Rng;
+use serde::{Deserialize, Serialize};
 
 use crate::weapons::WEAPON_COUNT;
 
@@ -32,7 +33,9 @@ impl Player {
     }
 }
 
-#[derive(Clone, Debug)]
+/// Saved between runs; a field missing from an older save takes its default.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Settings {
     pub spins_per_player: usize,
     /// A player does not get the same weapon again until they have had every enabled weapon.

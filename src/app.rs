@@ -3,13 +3,31 @@ use std::f32::consts::TAU;
 
 use eframe::egui::{self, Color32, RichText};
 use rand::Rng;
+use serde::{Deserialize, Serialize};
 
-use crate::logic::{Player, Session};
+use crate::logic::{Player, Session, Settings};
 use crate::weapons::WEAPONS;
 use crate::wheel;
 
 /// Pause between two queued spins, so each result can be read.
 const PAUSE_BETWEEN_SPINS: f64 = 1.0;
+
+/// What is kept between runs: the party and the settings, not the spin results.
+/// eframe writes it to %APPDATA%\Spin The Wheel\data\app.ron on close and every few seconds.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+struct SavedState {
+    players: Vec<String>,
+    settings: Settings,
+    spin_seconds: f32,
+    instant: bool,
+}
+
+impl Default for SavedState {
+    fn default() -> Self {
+        SpinApp::default().snapshot()
+    }
+}
 
 struct SpinAnim {
     player: usize,
@@ -54,6 +72,36 @@ impl Default for SpinApp {
 }
 
 impl SpinApp {
+    /// Starts with the players and settings saved last time, if any.
+    pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
+        let mut app = Self::default();
+        if let Some(saved) = cc
+            .storage
+            .and_then(|s| eframe::get_value::<SavedState>(s, eframe::APP_KEY))
+        {
+            app.restore(saved);
+        }
+        app
+    }
+
+    fn snapshot(&self) -> SavedState {
+        SavedState {
+            players: self.session.players.iter().map(|p| p.name.clone()).collect(),
+            settings: self.session.settings.clone(),
+            spin_seconds: self.spin_seconds,
+            instant: self.instant,
+        }
+    }
+
+    fn restore(&mut self, saved: SavedState) {
+        self.session.players = saved.players.into_iter().map(Player::new).collect();
+        self.session.settings = saved.settings;
+        self.session.settings.spins_per_player = self.session.settings.spins_per_player.clamp(1, 30);
+        self.spin_seconds = saved.spin_seconds.clamp(1.0, 10.0);
+        self.instant = saved.instant;
+        self.last = None;
+    }
+
     fn busy(&self) -> bool {
         self.anim.is_some() || !self.queue.is_empty()
     }
@@ -363,6 +411,15 @@ impl SpinApp {
 }
 
 impl eframe::App for SpinApp {
+    fn save(&mut self, storage: &mut dyn eframe::Storage) {
+        eframe::set_value(storage, eframe::APP_KEY, &self.snapshot());
+    }
+
+    /// Save often, so a crash or a killed process loses at most a few seconds of changes.
+    fn auto_save_interval(&self) -> std::time::Duration {
+        std::time::Duration::from_secs(5)
+    }
+
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         self.tick(ctx);
         let busy = self.busy();
@@ -388,5 +445,56 @@ impl eframe::App for SpinApp {
             .show(ctx, |ui| self.results_ui(ui, busy));
 
         egui::CentralPanel::default().show(ctx, |ui| self.wheel_ui(ui, busy));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::HashMap;
+
+    /// In-memory stand-in for eframe's file storage.
+    #[derive(Default)]
+    struct MemStorage(HashMap<String, String>);
+
+    impl eframe::Storage for MemStorage {
+        fn get_string(&self, key: &str) -> Option<String> {
+            self.0.get(key).cloned()
+        }
+        fn set_string(&mut self, key: &str, value: String) {
+            self.0.insert(key.to_owned(), value);
+        }
+        fn flush(&mut self) {}
+    }
+
+    #[test]
+    fn players_and_settings_survive_save_and_load() {
+        let mut app = SpinApp::default();
+        app.session.players = vec![Player::new("Nergigante Fan"), Player::new("Palico")];
+        app.session.players[0].results.push(3);
+        app.session.settings.spins_per_player = 4;
+        app.session.settings.unique_per_round = true;
+        app.session.settings.enabled[12] = false;
+        app.spin_seconds = 2.5;
+        app.instant = true;
+
+        let mut storage = MemStorage::default();
+        eframe::App::save(&mut app, &mut storage);
+        let loaded: SavedState = eframe::get_value(&storage, eframe::APP_KEY).expect("saved state");
+
+        let mut restored = SpinApp::default();
+        restored.restore(loaded);
+        assert_eq!(restored.snapshot(), app.snapshot());
+        // Results are not kept between runs.
+        assert!(restored.session.players.iter().all(|p| p.results.is_empty()));
+    }
+
+    #[test]
+    fn a_partial_save_fills_in_defaults() {
+        let mut storage = MemStorage::default();
+        eframe::Storage::set_string(&mut storage, eframe::APP_KEY, r#"(players: ["Solo"])"#.to_owned());
+        let loaded: SavedState = eframe::get_value(&storage, eframe::APP_KEY).expect("parses");
+        assert_eq!(loaded.players, vec!["Solo".to_owned()]);
+        assert_eq!(loaded.settings, Settings::default());
     }
 }

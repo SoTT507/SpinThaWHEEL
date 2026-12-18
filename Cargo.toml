@@ -7,8 +7,9 @@ license = "MIT"
 repository = "https://github.com/SoTT507/SpinThaWHEEL"
 
 [dependencies]
-eframe = "0.31"
+eframe = { version = "0.31", features = ["persistence"] }
 rand = "0.8"
+serde = { version = "1", features = ["derive"] }
 
 [profile.release]
 opt-level = 3
